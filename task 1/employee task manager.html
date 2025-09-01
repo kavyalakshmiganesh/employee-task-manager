@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Employee Management System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #f9f9f9;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #333;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 0 8px #ccc;
+    }
+
+    form input, form select {
+      flex: 1 1 150px;
+      padding: 8px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    form button {
+      padding: 10px 20px;
+      background-color: #007bff;
+      border: none;
+      border-radius: 4px;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      flex: 1 1 120px;
+    }
+
+    form button:hover {
+      background-color: #0056b3;
+    }
+
+    #searchBar {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      font-size: 16px;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      box-shadow: 0 0 8px #ccc;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    th {
+      background-color: #007bff;
+      color: white;
+      user-select: none;
+    }
+
+    tr:hover {
+      background-color: #f1f1f1;
+    }
+
+    .btn-edit, .btn-delete {
+      cursor: pointer;
+      padding: 6px 12px;
+      border-radius: 4px;
+      border: none;
+      color: white;
+    }
+
+    .btn-edit {
+      background-color: #28a745;
+      margin-right: 6px;
+    }
+
+    .btn-edit:hover {
+      background-color: #1e7e34;
+    }
+
+    .btn-delete {
+      background-color: #dc3545;
+    }
+
+    .btn-delete:hover {
+      background-color: #bd2130;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Employee Management System</h1>
+
+  <form id="employeeForm">
+    <input type="text" id="name" placeholder="Full Name" required />
+    <input type="email" id="email" placeholder="Email" required />
+    <input type="text" id="position" placeholder="Position" required />
+    <input type="number" id="salary" placeholder="Salary" min="0" required />
+    <button type="submit">Add Employee</button>
+  </form>
+
+  <input type="text" id="searchBar" placeholder="Search by name..." />
+
+  <table id="employeeTable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Position</th>
+        <th>Salary ($)</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Employee rows go here -->
+    </tbody>
+  </table>
+
+  <script>
+    const form = document.getElementById('employeeForm');
+    const nameInput = document.getElementById('name');
+    const emailInput = document.getElementById('email');
+    const positionInput = document.getElementById('position');
+    const salaryInput = document.getElementById('salary');
+    const employeeTableBody = document.querySelector('#employeeTable tbody');
+    const searchBar = document.getElementById('searchBar');
+
+    let employees = [];
+    let editIndex = null;
+
+    function renderTable(filter = '') {
+      employeeTableBody.innerHTML = '';
+
+      const filteredEmployees = employees.filter(emp =>
+        emp.name.toLowerCase().includes(filter.toLowerCase())
+      );
+
+      filteredEmployees.forEach((emp, index) => {
+        const row = document.createElement('tr');
+
+        row.innerHTML = `
+          <td>${emp.name}</td>
+          <td>${emp.email}</td>
+          <td>${emp.position}</td>
+          <td>${emp.salary.toFixed(2)}</td>
+          <td>
+            <button class="btn-edit" data-index="${index}">Edit</button>
+            <button class="btn-delete" data-index="${index}">Delete</button>
+          </td>
+        `;
+
+        employeeTableBody.appendChild(row);
+      });
+
+      // Add event listeners for Edit and Delete buttons
+      document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', () => {
+          editIndex = Number(btn.dataset.index);
+          const emp = employees[editIndex];
+          nameInput.value = emp.name;
+          emailInput.value = emp.email;
+          positionInput.value = emp.position;
+          salaryInput.value = emp.salary;
+          form.querySelector('button').textContent = 'Update Employee';
+        });
+      });
+
+      document.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.index);
+          if (confirm(`Delete employee "${employees[idx].name}"?`)) {
+            employees.splice(idx, 1);
+            if (editIndex === idx) {
+              resetForm();
+            }
+            renderTable(searchBar.value);
+          }
+        });
+      });
+    }
+
+    function resetForm() {
+      form.reset();
+      editIndex = null;
+      form.querySelector('button').textContent = 'Add Employee';
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const newEmp = {
+        name: nameInput.value.trim(),
+        email: emailInput.value.trim(),
+        position: positionInput.value.trim(),
+        salary: parseFloat(salaryInput.value),
+      };
+
+      if (editIndex !== null) {
+        employees[editIndex] = newEmp;
+      } else {
+        employees.push(newEmp);
+      }
+
+      resetForm();
+      renderTable(searchBar.value);
+    });
+
+    searchBar.addEventListener('input', () => {
+      renderTable(searchBar.value);
+    });
+
+    // Initial render
+    renderTable();
+  </script>
+
+</body>
+</html>
